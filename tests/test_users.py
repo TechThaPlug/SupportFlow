@@ -8,7 +8,7 @@ from sqlalchemy.pool import StaticPool
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
-from app.models.user import User  # noqa: F401
+from app.models.user import User
 
 test_engine = create_engine(
     "sqlite://",
@@ -172,7 +172,6 @@ def test_inactive_user_cannot_access_profile(client):
 
     token = login_response.json()["access_token"]
 
-    from app.models.user import User
 
     db = TestingSessionLocal()
     try:

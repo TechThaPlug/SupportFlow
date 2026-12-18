@@ -33,3 +33,5 @@ addopts = "-ra"
 [tool.setuptools.packages.find]
 include = ["app*"]
 exclude = ["tests*"]
+[tool.ruff.lint.per-file-ignores]
+"app/api/v1/*.py" = ["B008"]

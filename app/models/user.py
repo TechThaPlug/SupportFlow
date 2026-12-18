@@ -1,11 +1,17 @@
 
+from __future__ import annotations
+
 import enum
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, DateTime, Enum, String, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+
+if TYPE_CHECKING:
+    from app.models.ticket import Ticket
 
 
 class UserRole(str, enum.Enum):
@@ -71,4 +77,16 @@ class User(Base):
         server_default=func.now(),
         onupdate=func.now(),
         nullable=False,
+    )
+
+    created_tickets: Mapped[list[Ticket]] = relationship(
+        "Ticket",
+        foreign_keys="Ticket.customer_id",
+        back_populates="customer",
+    )
+
+    assigned_tickets: Mapped[list[Ticket]] = relationship(
+        "Ticket",
+        foreign_keys="Ticket.assigned_agent_id",
+        back_populates="assigned_agent",
     )
