@@ -1,6 +1,8 @@
+from __future__ import annotations
 
 import enum
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     DateTime,
@@ -13,6 +15,9 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+
+if TYPE_CHECKING:
+    from app.models.ticket_message import TicketMessage
 
 
 class TicketStatus(str, enum.Enum):
@@ -122,4 +127,10 @@ class Ticket(Base):
         "User",
         foreign_keys=[assigned_agent_id],
         back_populates="assigned_tickets",
+    )
+    messages: Mapped[list[TicketMessage]] = relationship(
+        "TicketMessage",
+        back_populates="ticket",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
     )

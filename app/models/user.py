@@ -12,6 +12,7 @@ from app.db.base import Base
 
 if TYPE_CHECKING:
     from app.models.ticket import Ticket
+    from app.models.ticket_message import TicketMessage
 
 
 class UserRole(str, enum.Enum):
@@ -89,4 +90,11 @@ class User(Base):
         "Ticket",
         foreign_keys="Ticket.assigned_agent_id",
         back_populates="assigned_agent",
+    )
+
+    ticket_messages: Mapped[list[TicketMessage]] = relationship(
+        "TicketMessage",
+        back_populates="author",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
     )
