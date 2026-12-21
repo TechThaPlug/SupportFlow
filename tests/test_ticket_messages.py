@@ -1,4 +1,5 @@
 
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -404,3 +405,143 @@ def test_ticket_messages_are_returned_in_chronological_order(
         "First message.",
         "Second message.",
     ]
+
+def test_customer_can_upload_and_download_ticket_attachment(
+    client: TestClient,
+    tmp_path,
+    monkeypatch,
+):
+    settings = SimpleNamespace(
+        attachment_storage_path=tmp_path,
+        max_attachment_size_bytes=1024,
+    )
+
+    monkeypatch.setattr(
+        "app.services.attachment_service.get_settings",
+        lambda: settings,
+    )
+    monkeypatch.setattr(
+        "app.api.v1.ticket_messages.get_settings",
+        lambda: settings,
+    )
+
+    customer = create_test_user(
+        UserRole.CUSTOMER,
+        "attachmentcustomer@example.com",
+    )
+    ticket = create_test_ticket(customer)
+
+    message_response = client.post(
+        f"/api/v1/tickets/{ticket.id}/messages",
+        headers=get_auth_headers(customer),
+        json={"body": "Please see the attached file."},
+    )
+
+    assert message_response.status_code == 201
+    message_id = message_response.json()["id"]
+
+    upload_response = client.post(
+        (
+            f"/api/v1/tickets/{ticket.id}/messages/"
+            f"{message_id}/attachments"
+        ),
+        headers=get_auth_headers(customer),
+        files={"file": ("notes.txt", b"Hello SupportFlow!", "text/plain")},
+    )
+
+    assert upload_response.status_code == 201
+
+    attachment = upload_response.json()
+
+    assert attachment["original_filename"] == "notes.txt"
+    assert attachment["content_type"] == "text/plain"
+    assert attachment["size_bytes"] == len(b"Hello SupportFlow!")
+    assert len(list(tmp_path.iterdir())) == 1
+
+    download_response = client.get(
+        (
+            f"/api/v1/tickets/{ticket.id}/attachments/"
+            f"{attachment['id']}/download"
+        ),
+        headers=get_auth_headers(customer),
+    )
+
+    assert download_response.status_code == 200
+    assert download_response.content == b"Hello SupportFlow!"
+    assert download_response.headers["x-content-type-options"] == "nosniff"
+
+
+def test_customer_cannot_upload_attachment_to_another_customers_ticket(
+    client: TestClient,
+):
+    owner = create_test_user(
+        UserRole.CUSTOMER,
+        "attachmentowner@example.com",
+    )
+    other_customer = create_test_user(
+        UserRole.CUSTOMER,
+        "attachmentother@example.com",
+    )
+    ticket = create_test_ticket(owner)
+
+    message_response = client.post(
+        f"/api/v1/tickets/{ticket.id}/messages",
+        headers=get_auth_headers(owner),
+        json={"body": "Private message."},
+    )
+
+    assert message_response.status_code == 201
+    message_id = message_response.json()["id"]
+
+    response = client.post(
+        (
+            f"/api/v1/tickets/{ticket.id}/messages/"
+            f"{message_id}/attachments"
+        ),
+        headers=get_auth_headers(other_customer),
+        files={"file": ("notes.txt", b"Unauthorized", "text/plain")},
+    )
+
+    assert response.status_code == 404
+
+
+def test_attachment_upload_rejects_unsupported_file_type(
+    client: TestClient,
+    tmp_path,
+    monkeypatch,
+):
+    settings = SimpleNamespace(
+        attachment_storage_path=tmp_path,
+        max_attachment_size_bytes=1024,
+    )
+
+    monkeypatch.setattr(
+        "app.services.attachment_service.get_settings",
+        lambda: settings,
+    )
+
+    customer = create_test_user(
+        UserRole.CUSTOMER,
+        "invalidattachment@example.com",
+    )
+    ticket = create_test_ticket(customer)
+
+    message_response = client.post(
+        f"/api/v1/tickets/{ticket.id}/messages",
+        headers=get_auth_headers(customer),
+        json={"body": "Testing invalid attachment."},
+    )
+
+    message_id = message_response.json()["id"]
+
+    response = client.post(
+        (
+            f"/api/v1/tickets/{ticket.id}/messages/"
+            f"{message_id}/attachments"
+        ),
+        headers=get_auth_headers(customer),
+        files={"file": ("malware.exe", b"not allowed", "application/octet-stream")},
+    )
+
+    assert response.status_code == 415
+    assert list(tmp_path.iterdir()) == []

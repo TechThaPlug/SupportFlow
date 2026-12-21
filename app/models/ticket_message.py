@@ -11,6 +11,7 @@ from app.db.base import Base
 
 if TYPE_CHECKING:
     from app.models.ticket import Ticket
+    from app.models.ticket_attachment import TicketAttachment
     from app.models.user import User
 
 
@@ -57,4 +58,11 @@ class TicketMessage(Base):
     author: Mapped[User] = relationship(
         "User",
         back_populates="ticket_messages",
+    )
+
+    attachments: Mapped[list[TicketAttachment]] = relationship(
+        "TicketAttachment",
+        back_populates="message",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
     )

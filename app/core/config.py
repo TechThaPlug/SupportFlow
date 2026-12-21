@@ -1,5 +1,6 @@
 
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -28,6 +29,12 @@ class Settings(BaseSettings):
     jwt_secret_key: str = Field(min_length=32)
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = Field(default=30, gt=0)
+
+    attachment_storage_path: Path = Path("storage/attachments")
+    max_attachment_size_bytes: int = Field(
+        default=5 * 1024 * 1024,
+        gt=0,
+    )
 
     @property
     def database_url(self) -> URL:

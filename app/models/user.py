@@ -12,6 +12,7 @@ from app.db.base import Base
 
 if TYPE_CHECKING:
     from app.models.ticket import Ticket
+    from app.models.ticket_attachment import TicketAttachment
     from app.models.ticket_message import TicketMessage
 
 
@@ -95,6 +96,13 @@ class User(Base):
     ticket_messages: Mapped[list[TicketMessage]] = relationship(
         "TicketMessage",
         back_populates="author",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+    uploaded_attachments: Mapped[list[TicketAttachment]] = relationship(
+        "TicketAttachment",
+        back_populates="uploaded_by",
         cascade="all, delete-orphan",
         passive_deletes=True,
     )

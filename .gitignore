@@ -35,3 +35,7 @@ dist/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Private uploaded attachments
+/storage/
+/storage/attachments/
