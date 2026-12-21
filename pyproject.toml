@@ -18,6 +18,7 @@ dependencies = [
     "pwdlib[argon2]",
     "email-validator",
     "PyJWT[crypto]",
+    "python-multipart",
 ]
 
 [project.optional-dependencies]

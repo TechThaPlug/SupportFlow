@@ -64,8 +64,6 @@ sentry-sdk==3.1.0
 shellingham==1.5.4
 SQLAlchemy==2.1.10
 starlette==1.10.0
-# Editable Git install with no remote (supportflow==0.1.0)
--e /home/usermaina/repos/supportflow
 truststore==0.10.5
 typer==0.29.3
 typing-inspection==0.4.5
