@@ -3,7 +3,7 @@ from typing import Annotated
 
 import jwt
 from fastapi import Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt.exceptions import InvalidTokenError
 from sqlalchemy.orm import Session
 
@@ -11,13 +11,14 @@ from app.core.config import get_settings
 from app.db.session import get_db
 from app.models.user import User
 
-oauth2_scheme = OAuth2PasswordBearer(
-    tokenUrl="/api/v1/users/login"
-)
+bearer_scheme = HTTPBearer()
 
 
 def get_current_user(
-    token: Annotated[str, Depends(oauth2_scheme)],
+    credentials: Annotated[
+        HTTPAuthorizationCredentials,
+        Depends(bearer_scheme),
+    ],
     db: Annotated[Session, Depends(get_db)],
 ) -> User:
     settings = get_settings()
@@ -30,7 +31,7 @@ def get_current_user(
 
     try:
         payload = jwt.decode(
-            token,
+            credentials.credentials,
             settings.jwt_secret_key,
             algorithms=[settings.jwt_algorithm],
         )
